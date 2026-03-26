@@ -1,0 +1,43 @@
+# Web framework
+fastapi
+uvicorn[standard]
+
+# Database
+sqlalchemy
+asyncpg
+alembic
+geoalchemy2
+psycopg2-binary
+
+# Redis
+redis[hiredis]
+
+# Auth
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+
+# WebSocket
+websockets
+
+# Async / background tasks
+anyio
+
+# Config
+pydantic
+pydantic-settings
+python-dotenv
+
+# PDF generation (manifests)
+reportlab
+
+# HTTP client
+httpx
+
+# Logging
+structlog
+
+# Testing
+pytest
+pytest-asyncio
+httpx
