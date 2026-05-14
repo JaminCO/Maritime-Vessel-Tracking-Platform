@@ -21,10 +21,10 @@ router = APIRouter(tags=["Verification"])
     status_code=status.HTTP_201_CREATED,
 )
 async def submit_verification(
-    mmsi: str = Form(..., min_length=9, max_length=9),
-    vessel_name: str = Form(..., min_length=1, max_length=100),
     db: DBDep,
     current_user: CurrentUserDep,
+    mmsi: str = Form(..., min_length=9, max_length=9),
+    vessel_name: str = Form(..., min_length=1, max_length=100),
     ship_radio_license: Optional[UploadFile] = File(None),
     gmdss_certificate: Optional[UploadFile] = File(None),
     ship_registry_certificate: Optional[UploadFile] = File(None),
