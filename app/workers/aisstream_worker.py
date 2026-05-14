@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 import websockets
+from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK
 import redis.asyncio as aioredis
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -65,6 +66,18 @@ class AISStreamConnector:
             try:
                 await self._connect_and_stream()
                 self._reconnect_delay = 5   # Reset on clean disconnect
+            except ConnectionClosedOK as exc:
+                logger.warning("AISStream websocket closed cleanly: %s — reconnecting in %ds", exc, self._reconnect_delay)
+                await asyncio.sleep(self._reconnect_delay)
+            except ConnectionClosedError as exc:
+                logger.warning(
+                    "AISStream websocket closed unexpectedly: code=%s reason=%s exc=%s — reconnecting in %ds",
+                    exc.code,
+                    exc.reason,
+                    exc,
+                    self._reconnect_delay,
+                )
+                await asyncio.sleep(self._reconnect_delay)
             except Exception as exc:
                 logger.error("AISStream connection error: %s — retrying in %ds", exc, self._reconnect_delay)
                 await asyncio.sleep(self._reconnect_delay)
@@ -82,8 +95,11 @@ class AISStreamConnector:
             subscription = {
                 "Apikey": self.api_key,
                 "BoundingBoxes": self.bounding_boxes,
-                "FilterMessageTypes": ["PositionReport", "ShipStaticData", "VoyageData"],
+                # Use numeric AISStream message type codes, not the string names.
+                "FilterMessageTypes": [1, 2, 3, 5, 8],
             }
+            subscription_debug = {**subscription, "Apikey": "<redacted>"}
+            logger.debug("AISStream subscription payload: %s", subscription_debug)
             await ws.send(json.dumps(subscription))
             logger.info("AISStream subscription sent. Streaming…")
 
@@ -96,6 +112,14 @@ class AISStreamConnector:
                 except json.JSONDecodeError:
                     logger.warning("Non-JSON message from AISStream: %s", raw[:120])
                 except Exception as exc:
+                    # Check if it's an error message from AISStream
+                    if isinstance(raw, (str, bytes)):
+                        try:
+                            error_payload = json.loads(raw)
+                            if "error" in error_payload:
+                                logger.error("AISStream server error: %s", error_payload["error"])
+                        except:
+                            pass
                     logger.exception("Error processing AIS message: %s", exc)
 
     async def _handle_message(self, message: dict) -> None:
