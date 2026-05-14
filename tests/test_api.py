@@ -107,16 +107,17 @@ async def test_login_bad_credentials(client):
 # ── Verification ──────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_submit_verification_invalid_mmsi(client):
+async def test_submit_verification_invalid_mmsi(client, mock_user):
     """MMSI must be exactly 9 digits."""
     from app.core.security import create_access_token
-    token = create_access_token("user-123", "fleet_operator")
+    token = create_access_token(mock_user.id, mock_user.role)
 
-    response = await client.post(
-        "/api/v1/verification/submit",
-        json={"mmsi": "12345", "vessel_name": "MV Test"},
-        headers={"Authorization": f"Bearer {token}"},
-    )
+    with patch("app.core.dependencies.get_user_by_id", return_value=mock_user):
+        response = await client.post(
+            "/api/v1/verification/submit",
+            json={"mmsi": "12345", "vessel_name": "MV Test"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
     assert response.status_code == 422
 
 
@@ -143,7 +144,7 @@ async def test_get_active_count(client, mock_user):
     token = create_access_token(mock_user.id, mock_user.role)
 
     with patch("app.core.dependencies.get_user_by_id", return_value=mock_user), \
-         patch("app.db.redis.get_redis") as mock_redis:
+         patch("app.api.v1.endpoints.traffic.get_redis") as mock_redis:
         redis_mock = AsyncMock()
         redis_mock.scard.return_value = 42
         mock_redis.return_value = redis_mock
