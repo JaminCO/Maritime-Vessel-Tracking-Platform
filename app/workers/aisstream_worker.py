@@ -93,12 +93,11 @@ class AISStreamConnector:
         ) as ws:
             # Subscribe
             subscription = {
-                "Apikey": self.api_key,
+                "APIKey": self.api_key,
                 "BoundingBoxes": self.bounding_boxes,
-                # Use numeric AISStream message type codes, not the string names.
-                "FilterMessageTypes": [1, 2, 3, 5, 8],
+                "FilterMessageTypes": ["PositionReport", "ShipStaticData", "VoyageData"],
             }
-            subscription_debug = {**subscription, "Apikey": "<redacted>"}
+            subscription_debug = {**subscription, "APIKey": "<redacted>"}
             logger.debug("AISStream subscription payload: %s", subscription_debug)
             await ws.send(json.dumps(subscription))
             logger.info("AISStream subscription sent. Streaming…")
