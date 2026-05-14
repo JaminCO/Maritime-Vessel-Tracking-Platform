@@ -23,8 +23,8 @@ router = APIRouter(tags=["Verification"])
 async def submit_verification(
     mmsi: str = Form(..., min_length=9, max_length=9),
     vessel_name: str = Form(..., min_length=1, max_length=100),
-    db: DBDep = Depends(),
-    current_user: CurrentUserDep = Depends(),
+    db: DBDep,
+    current_user: CurrentUserDep,
     ship_radio_license: Optional[UploadFile] = File(None),
     gmdss_certificate: Optional[UploadFile] = File(None),
     ship_registry_certificate: Optional[UploadFile] = File(None),
