@@ -78,3 +78,9 @@ app.include_router(api_router)
 @app.get("/health", tags=["Health"])
 async def health_check():
     return {"status": "ok", "env": settings.APP_ENV}
+
+
+@app.api_route("/", methods=["GET", "HEAD"], tags=["Health"])
+async def root():
+    return {"status": "ok"}
+
