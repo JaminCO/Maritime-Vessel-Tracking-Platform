@@ -95,7 +95,6 @@ class AISStreamConnector:
             subscription = {
                 "APIKey": self.api_key,
                 "BoundingBoxes": self.bounding_boxes,
-                "FilterMessageTypes": ["PositionReport", "ShipStaticData", "VoyageData"],
             }
             subscription_debug = {**subscription, "APIKey": "<redacted>"}
             logger.debug("AISStream subscription payload: %s", subscription_debug)
