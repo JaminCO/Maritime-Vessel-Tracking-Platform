@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, Query
 
+from app.core.dependencies import CurrentUserDep
 from app.db.redis import get_redis
 from app.schemas.schemas import (
     DensityResponse, OtherVesselResponse,
