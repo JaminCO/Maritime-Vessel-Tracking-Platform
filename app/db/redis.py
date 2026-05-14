@@ -11,6 +11,9 @@ async def init_redis() -> None:
         encoding="utf-8",
         decode_responses=True,
         max_connections=50,
+        health_check_interval=30,
+        retry_on_timeout=True,
+        socket_keepalive=True,
     )
 
 

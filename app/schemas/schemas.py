@@ -176,3 +176,74 @@ class TrafficConditionsResponse(BaseModel):
 class ActiveCountResponse(BaseModel):
     count: int
     updated_at: str
+
+
+# ── Collision Avoidance ───────────────────────────────────────────────────────
+
+class VesselStateInput(BaseModel):
+    """Vessel state for collision analysis."""
+    mmsi: str
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    heading: int = Field(ge=0, le=359)
+    speed: float = Field(ge=0)
+    length: float = Field(default=100.0, ge=10)
+
+
+class CollisionCheckRequest(BaseModel):
+    """Check own vessel against nearby threats."""
+    own_vessel: VesselStateInput
+    nearby_vessels: List[VesselStateInput] = Field(default_factory=list)
+
+
+class ThreatInfo(BaseModel):
+    """Information about a specific collision threat."""
+    mmsi: str
+    cri: float
+    distance_nm: float
+    tcpa_min: float
+    dcpa_nm: float
+    bearing_degrees: float
+
+
+class CollisionCheckResponse(BaseModel):
+    """Collision avoidance analysis result."""
+    threat_detected: bool
+    threats_count: int
+    cri: float
+    recommendation_degrees: Optional[float] = None
+    recommendation_direction: Optional[str] = None
+    primary_threat_mmsi: Optional[str] = None
+    primary_cri: Optional[float] = None
+    primary_distance_nm: Optional[float] = None
+    primary_tcpa_min: Optional[float] = None
+    primary_dcpa_nm: Optional[float] = None
+    alert: Optional[str] = None
+    error: bool = False
+
+
+class RestrictedZoneCheckRequest(BaseModel):
+    """Check if vessel is in restricted zones."""
+    mmsi: str
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    vessel_type: Optional[int] = None
+
+
+class RestrictedZoneCheckResponse(BaseModel):
+    """Restricted zone check result."""
+    in_restricted_zone: bool
+    zone_name: Optional[str] = None
+    alert_message: Optional[str] = None
+    distance_to_zone_boundary_nm: Optional[float] = None
+
+
+class BatchCollisionCheckRequest(BaseModel):
+    """Check multiple vessels for collisions."""
+    vessels: List[CollisionCheckRequest]
+
+
+class BatchCollisionCheckResponse(BaseModel):
+    """Batch collision check results."""
+    results: List[dict]
+    processing_time_ms: float

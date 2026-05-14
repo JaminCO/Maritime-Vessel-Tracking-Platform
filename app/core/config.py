@@ -45,9 +45,18 @@ class Settings(BaseSettings):
 
     @property
     def ais_bounding_box_coords(self):
-        parts = [float(x) for x in self.AIS_BOUNDING_BOX.split(",")]
-        # AISStream format: [[min_lon, min_lat], [max_lon, max_lat]]
-        min_lat, min_lon, max_lat, max_lon = parts
-        return [[min_lon, min_lat], [max_lon, max_lat]]
+        try:
+            parts = [float(x) for x in self.AIS_BOUNDING_BOX.split(",")]
+            if len(parts) != 4:
+                raise ValueError("AIS_BOUNDING_BOX must contain exactly 4 comma-separated float values.")
+            # Assuming input format is min_lon, min_lat, max_lon, max_lat
+            min_lon, min_lat, max_lon, max_lat = parts
+            # AISStream format: [[min_lat, min_lon], [max_lat, max_lon]]
+            return [[min_lat, min_lon], [max_lat, max_lon]]
+        except ValueError as e:
+            # Log the error or raise a more specific exception if needed
+            # For now, re-raise to indicate a configuration issue
+            raise ValueError(f"Invalid AIS_BOUNDING_BOX format: {self.AIS_BOUNDING_BOX}. Expected 'min_lon,min_lat,max_lon,max_lat'. Error: {e}") from e
+
 
 settings = Settings()

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, vessels, fleet, verification, traffic, websocket
+from app.api.v1.endpoints import auth, vessels, fleet, verification, traffic, websocket, collision_avoidance
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -9,3 +9,4 @@ api_router.include_router(fleet.router)
 api_router.include_router(verification.router)
 api_router.include_router(traffic.router)
 api_router.include_router(websocket.router)
+api_router.include_router(collision_avoidance.router)

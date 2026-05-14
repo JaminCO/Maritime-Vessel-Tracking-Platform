@@ -1,43 +1,46 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, Query
 
-from app.core.dependencies import CurrentUserDep, DBDep
 from app.db.redis import get_redis
 from app.schemas.schemas import (
     DensityResponse, OtherVesselResponse,
     TrafficConditionsResponse, ActiveCountResponse,
 )
-from app.services import traffic_service, fleet_service
+from app.services import traffic_service
 
 router = APIRouter(prefix="/traffic", tags=["Traffic"])
 
 
 @router.get("/density", response_model=DensityResponse)
 async def get_density(
-    current_user: CurrentUserDep,
     min_lat: float = Query(..., ge=-90, le=90),
     min_lon: float = Query(..., ge=-180, le=180),
     max_lat: float = Query(..., ge=-90, le=90),
     max_lon: float = Query(..., ge=-180, le=180),
 ):
+    """
+    Get vessel density heatmap for public map (anonymous access).
+    
+    Returns grid cells with vessel counts for visualizing traffic density.
+    """
     redis = await get_redis()
     return await traffic_service.get_density(redis, min_lat, min_lon, max_lat, max_lon)
 
 
 @router.get("/other-vessels", response_model=list[OtherVesselResponse])
 async def get_other_vessels(
-    db: DBDep,
-    current_user: CurrentUserDep,
     min_lat: float = Query(..., ge=-90, le=90),
     min_lon: float = Query(..., ge=-180, le=180),
     max_lat: float = Query(..., ge=-90, le=90),
     max_lon: float = Query(..., ge=-180, le=180),
 ):
+    """
+    Get all vessels in bounding box for public map (anonymous access).
+    
+    Returns all vessels (no filtering) for unregistered visitors.
+    """
     redis = await get_redis()
-    # Exclude the user's own fleet from results
-    my_vessels = await fleet_service.get_user_vessels(db, redis, current_user.id)
-    fleet_mmsis = [v.mmsi for v in my_vessels]
-    return await traffic_service.get_other_vessels(redis, min_lat, min_lon, max_lat, max_lon, fleet_mmsis)
+    return await traffic_service.get_other_vessels(redis, min_lat, min_lon, max_lat, max_lon, exclude_mmsis=[])
 
 
 @router.get("/conditions", response_model=TrafficConditionsResponse)
@@ -51,7 +54,12 @@ async def get_conditions(current_user: CurrentUserDep):
 
 
 @router.get("/active-count", response_model=ActiveCountResponse)
-async def get_active_count(current_user: CurrentUserDep):
+async def get_active_count():
+    """
+    Get count of active vessels in system for public map (anonymous access).
+    
+    Returns total number of vessels currently reporting positions.
+    """
     redis = await get_redis()
     count = await traffic_service.get_active_vessel_count(redis)
     return ActiveCountResponse(
