@@ -41,7 +41,7 @@ async def get_other_vessels(
     Returns all vessels (no filtering) for unregistered visitors.
     """
     redis = await get_redis()
-    return await traffic_service.get_other_vessels(redis, min_lat, min_lon, max_lat, max_lon, exclude_mmsis=[])
+    return await traffic_service.get_other_vessels(redis, min_lat, min_lon, max_lat, max_lon, fleet_mmsis=[])
 
 
 @router.get("/conditions", response_model=TrafficConditionsResponse)
