@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # AISStream
     AISSTREAM_API_KEY: str = ""
     AISSTREAM_URL: str = "wss://stream.aisstream.io/v0/stream"
-    AIS_BOUNDING_BOX: str = "-90.0,-180.0,90.0,180.0"
+    AIS_BOUNDING_BOX: str = "3.0,4.0,10.0,7.0"
 
     # Rate limiting
     RATE_LIMIT_PER_MINUTE: int = 100
