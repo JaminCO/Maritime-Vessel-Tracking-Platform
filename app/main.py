@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.api.v1.router import api_router
 from app.db.redis import init_redis, close_redis
 from app.workers.aisstream_worker import AISStreamConnector
+from app.workers.simulation_worker import TrafficSimulator
 
 logging.basicConfig(
     level=logging.DEBUG if settings.APP_ENV == "development" else logging.INFO,
@@ -19,13 +20,13 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-_aisstream_task: asyncio.Task | None = None
+_background_task: asyncio.Task | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown lifecycle."""
-    global _aisstream_task
+    global _background_task
 
     # ── Startup ────────────────────────────────────────────────────────────────
     logger.info("Starting Maritime API (env=%s)", settings.APP_ENV)
@@ -33,19 +34,24 @@ async def lifespan(app: FastAPI):
     await init_redis()
     logger.info("Redis connection pool initialised")
 
-    # Launch AISStream connector as a background task
-    connector = AISStreamConnector()
-    _aisstream_task = asyncio.create_task(connector.start(), name="aisstream-connector")
-    logger.info("AISStream connector started")
+    # Launch simulator or live AISStream based on settings
+    if settings.SIMULATE_TRAFFIC:
+        simulator = TrafficSimulator()
+        _background_task = asyncio.create_task(simulator.start(), name="traffic-simulator")
+        logger.info("Vessel Traffic Simulator started")
+    else:
+        connector = AISStreamConnector()
+        _background_task = asyncio.create_task(connector.start(), name="aisstream-connector")
+        logger.info("AISStream connector started")
 
     yield
 
     # ── Shutdown ───────────────────────────────────────────────────────────────
     logger.info("Shutting down…")
-    if _aisstream_task and not _aisstream_task.done():
-        _aisstream_task.cancel()
+    if _background_task and not _background_task.done():
+        _background_task.cancel()
         try:
-            await _aisstream_task
+            await _background_task
         except asyncio.CancelledError:
             pass
 

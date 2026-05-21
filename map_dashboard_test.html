@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maritime Map & Live Traffic Visual Test Panel (Anonymous)</title>
+    
+    <!-- Modern Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(15, 23, 42, 0.85);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary: #38bdf8;
+            --primary-glow: rgba(56, 189, 248, 0.4);
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --text-color: #f1f5f9;
+            --text-muted: #94a3b8;
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --card-radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            overflow: hidden;
+        }
+
+        /* Sidebar Glassmorphism */
+        .sidebar {
+            background-color: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid var(--border-color);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo-area i {
+            font-size: 24px;
+            color: var(--primary);
+            filter: drop-shadow(0 0 8px var(--primary-glow));
+        }
+
+        .logo-area h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 30%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        /* Glassmorphism Card */
+        .card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: var(--card-radius);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card:hover {
+            border-color: rgba(56, 189, 248, 0.25);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Inputs and Buttons */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-group label {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-color);
+            font-family: var(--font-main);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+        }
+
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            cursor: pointer;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-family: var(--font-main);
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: #7dd3fc;
+            box-shadow: 0 0 16px var(--primary-glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: rgba(51, 65, 85, 0.6);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(51, 65, 85, 0.9);
+            border-color: var(--text-muted);
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #0b0f19;
+        }
+
+        .btn-success:hover {
+            background: #6ee7b7;
+            box-shadow: 0 0 16px rgba(52, 211, 153, 0.4);
+            transform: translateY(-1px);
+        }
+
+        /* Fleet list items styling */
+        .fleet-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 180px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .fleet-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .fleet-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+        }
+        .fleet-item {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .fleet-item:hover {
+            border-color: var(--primary);
+            background: rgba(56, 189, 248, 0.1);
+        }
+        .fleet-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .fleet-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        /* Map area container */
+        .map-container {
+            position: relative;
+            height: 100vh;
+            width: 100%;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            background-color: #111a2e;
+        }
+
+        /* Sleek Live Feed Terminal inside sidebar */
+        .live-feed {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 180px;
+        }
+
+        .terminal {
+            flex-grow: 1;
+            background: rgba(10, 15, 26, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: #38bdf8;
+            overflow-y: auto;
+            max-height: 240px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .terminal::-webkit-scrollbar {
+            width: 6px;
+        }
+        .terminal::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .log-entry {
+            line-height: 1.4;
+            border-left: 2px solid var(--primary);
+            padding-left: 6px;
+        }
+        .log-entry.success { border-color: var(--success); color: var(--success); }
+        .log-entry.error { border-color: var(--danger); color: var(--danger); }
+        .log-entry.warning { border-color: var(--warning); color: var(--warning); }
+
+        /* Floating Stats Panel on top of the Map */
+        .map-stats {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--card-radius);
+            padding: 16px;
+            display: flex;
+            gap: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-val {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .stat-lbl {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Custom Leaflet Tooltip & Popups for Sleek Dark theme */
+        .leaflet-popup-content-wrapper {
+            background: rgba(15, 23, 42, 0.95) !important;
+            backdrop-filter: blur(8px);
+            color: var(--text-color) !important;
+            border: 1px solid var(--border-color);
+            border-radius: 12px !important;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5) !important;
+        }
+
+        .leaflet-popup-tip {
+            background: rgba(15, 23, 42, 0.95) !important;
+            border: 1px solid var(--border-color);
+        }
+
+        .leaflet-tooltip {
+            background: rgba(15, 23, 42, 0.9) !important;
+            color: var(--text-color) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: 6px !important;
+            font-family: var(--font-main);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+        }
+
+        /* AIS Subscription Boundary styling */
+        .ais-area-tooltip {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            color: rgba(56, 189, 248, 0.6) !important;
+            font-family: var(--font-main);
+            font-weight: 600;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .vessel-popup {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .vessel-popup h4 {
+            color: var(--primary);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        
+        .popup-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+        
+        .popup-lbl { color: var(--text-muted); }
+        .popup-val { font-family: var(--font-mono); font-weight: 600; }
+
+        .vessel-marker {
+            transition: all 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR PANEL -->
+    <div class="sidebar">
+        <div class="logo-area">
+            <i class="fa-solid fa-earth-africa"></i>
+            <div>
+                <h1>Gulf of Guinea Live</h1>
+                <p style="font-size: 11px; color: var(--text-muted)">Public AIS Tactical Radar</p>
+            </div>
+        </div>
+
+        <!-- ENDPOINT CONFIG -->
+        <div>
+            <div class="section-title">Connection Parameters</div>
+            <div class="card">
+                <div class="input-group">
+                    <label>FastAPI Server URL</label>
+                    <input type="text" id="serverUrl" value="http://localhost:8000" placeholder="http://localhost:8000">
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted)">
+                    <i class="fa-solid fa-circle-info"></i> Running in fully **Public Mode**. No login required to stream vessel data or check traffic density grids.
+                </div>
+            </div>
+        </div>
+
+        <!-- RADAR & MAP CONTROLS -->
+        <div>
+            <div class="section-title">Radar Controllers</div>
+            <div class="card">
+                <div class="btn-row">
+                    <button class="btn-primary" id="btnDensity" onclick="fetchDensity()"><i class="fa-solid fa-chart-simple"></i> Density Grid</button>
+                    <button class="btn-primary" id="btnOtherVessels" onclick="fetchOtherVessels()"><i class="fa-solid fa-compass"></i> Fleet Radar</button>
+                </div>
+                
+                <button class="btn-success" id="btnWS" onclick="toggleWebSocket()" style="width: 100%;">
+                    <i class="fa-solid fa-rss"></i> Start Real-Time WebSockets
+                </button>
+
+                <!-- AUTO PAN CONTROL -->
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                    <input type="checkbox" id="chkAutoCenter" style="width: auto;" checked>
+                    <label for="chkAutoCenter" style="cursor: pointer; user-select: none;">Auto-Center map on live reports</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACTIVE DETECTED FLEET -->
+        <div>
+            <div class="section-title">Detected Fleet</div>
+            <div class="card">
+                <div class="fleet-list" id="fleetList">
+                    <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px;" id="noVesselsMsg">
+                        No active vessels inside visibility window.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LIVE STREAM FEED -->
+        <div class="live-feed">
+            <div class="section-title" style="display: flex; justify-content: space-between;">
+                <span>Live Feed Stream</span>
+                <span onclick="clearTerminal()" style="cursor:pointer; color: var(--danger); font-size:10px;"><i class="fa-solid fa-trash"></i> Clear</span>
+            </div>
+            <div class="terminal" id="terminal">
+                <div class="log-entry warning">[System] Initialised. Connect to your running FastAPI backend and hit controllers to query active positions.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAP CANVAS AND STATS PANEL -->
+    <div class="map-container">
+        <!-- Stats panel floating on Map -->
+        <div class="map-stats">
+            <div class="stat-item">
+                <span class="stat-val" id="statVessels">0</span>
+                <span class="stat-lbl">Active Vessels</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-val" id="statRegion">Gulf of Guinea</span>
+                <span class="stat-lbl">Tracking Area</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-val" id="statStatus" style="color: var(--danger)">Disconnected</span>
+                <span class="stat-lbl">WS Feed</span>
+            </div>
+        </div>
+
+        <!-- Leaflet Map Mount Point -->
+        <div id="map"></div>
+    </div>
+
+    <!-- Leaflet Map JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script>
+        let map;
+        let wsConn = null;
+        let vesselMarkers = {}; // mmsi -> Leaflet marker
+        let fleetData = {};     // mmsi -> vessel object
+        let gridLayers = [];    // density grid layers
+        let boundsRectangle = null; // Active boundary layer
+        
+        let trackingBounds = [
+            [2.0, 0.0],  // South-West corner (Default fallback)
+            [7.0, 10.0]  // North-East corner
+        ];
+
+        async function initMap() {
+            // Initialize map with a clean view
+            map = L.map('map', {
+                zoomControl: false,
+                attributionControl: false
+            }).setView([4.8, 6.0], 5);
+
+            // Dark premium styling theme using CartoDB Dark Matter
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                maxZoom: 20
+            }).addTo(map);
+
+            L.control.zoom({
+                position: 'bottomright'
+            }).addTo(map);
+
+            log("Map initialized. Fetching active tracking boundary from backend...", "info");
+            await syncBoundingBox();
+
+            fetchActiveCount();
+            
+            // Auto-refresh stats
+            setInterval(fetchActiveCount, 15000);
+        }
+
+        async function syncBoundingBox() {
+            const server = document.getElementById("serverUrl").value;
+            try {
+                const response = await fetch(`${server}/api/v1/traffic/config`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.bounding_box_coords && data.bounding_box_coords.length === 2) {
+                        trackingBounds = data.bounding_box_coords;
+                        log(`Successfully synced live bounds: [[${trackingBounds[0]}], [${trackingBounds[1]}]]`, "success");
+                    }
+                }
+            } catch (e) {
+                log(`Could not fetch active server config. Operating with standard bounds.`, "warning");
+            }
+
+            // Remove previous rectangle if it exists
+            if (boundsRectangle) {
+                map.removeLayer(boundsRectangle);
+            }
+
+            // 1. Visually represent the AIS subscription bounding box on the Leaflet map!
+            boundsRectangle = L.rectangle(trackingBounds, {
+                color: "#38bdf8",
+                weight: 1.5,
+                dashArray: "6, 6",
+                fillColor: "rgba(56, 189, 248, 0.02)",
+                fillOpacity: 0.05,
+                interactive: false
+            }).addTo(map);
+
+            // 2. Set view to perfectly fit the entire subscription bounds
+            map.fitBounds(trackingBounds);
+        }
+
+        function log(message, type = "info") {
+            const terminal = document.getElementById("terminal");
+            const timeStr = new Date().toLocaleTimeString();
+            const entry = document.createElement("div");
+            entry.className = `log-entry ${type}`;
+            entry.innerText = `[${timeStr}] ${message}`;
+            terminal.appendChild(entry);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function clearTerminal() {
+            document.getElementById("terminal").innerHTML = '';
+        }
+
+        // Focus and pan map to a specific ship
+        function flyToShip(mmsi) {
+            const ship = fleetData[mmsi];
+            if (ship) {
+                map.flyTo([ship.lat, ship.lon], 11);
+                if (vesselMarkers[mmsi]) {
+                    vesselMarkers[mmsi].openPopup();
+                }
+                log(`Centering on vessel ${ship.name || mmsi} at Lat: ${ship.lat.toFixed(4)} Lon: ${ship.lon.toFixed(4)}`);
+            }
+        }
+
+        // Render detected active fleet sidebar list
+        function updateFleetSidebar() {
+            const listEl = document.getElementById("fleetList");
+            const keys = Object.keys(fleetData);
+
+            if (keys.length === 0) {
+                listEl.innerHTML = `
+                    <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px;" id="noVesselsMsg">
+                        No active vessels inside visibility window.
+                    </div>
+                `;
+                return;
+            }
+
+            let html = "";
+            keys.forEach(mmsi => {
+                const v = fleetData[mmsi];
+                const speedText = v.speed !== null ? `${v.speed} kn` : 'N/A';
+                const name = v.name || `MMSI: ${mmsi}`;
+                const locationMarker = `(${v.lon.toFixed(2)}° E)`;
+                
+                html += `
+                    <div class="fleet-item" onclick="flyToShip('${mmsi}')">
+                        <div>
+                            <div class="fleet-name">${name}</div>
+                            <div class="fleet-meta">MMSI ${mmsi} ${locationMarker}</div>
+                        </div>
+                        <span class="status-badge status-connected" style="font-size: 10px;">${speedText}</span>
+                    </div>
+                `;
+            });
+            listEl.innerHTML = html;
+        }
+
+        // Fetch Global active count (Publicly accessible)
+        async function fetchActiveCount() {
+            const server = document.getElementById("serverUrl").value;
+            try {
+                const response = await fetch(`${server}/api/v1/traffic/active-count`);
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById("statVessels").innerText = data.count;
+                }
+            } catch (e) {}
+        }
+
+        // ── MAP DENSITY GRID (GET /api/v1/traffic/density) ──
+        async function fetchDensity() {
+            const server = document.getElementById("serverUrl").value;
+            
+            const bounds = map.getBounds();
+            const minLat = bounds.getSouthWest().lat;
+            const minLon = bounds.getSouthWest().lng;
+            const maxLat = bounds.getNorthEast().lat;
+            const maxLon = bounds.getNorthEast().lng;
+
+            log(`Querying density for map bounds...`);
+            
+            try {
+                const response = await fetch(`${server}/api/v1/traffic/density?min_lat=${minLat}&min_lon=${minLon}&max_lat=${maxLat}&max_lon=${maxLon}`);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Fetched density grid: ${data.vessel_count} vessels inside view, cache=${data.cached}`, "success");
+                    renderDensityGrid(data.grid, minLat, minLon, maxLat, maxLon);
+                } else {
+                    const err = await response.json();
+                    log(`Density Query Failed: ${err.detail || "Forbidden"}`, "error");
+                }
+            } catch (e) {
+                log(`Query Error: ${e.message}`, "error");
+            }
+        }
+
+        function renderDensityGrid(grid, minLat, minLon, maxLat, maxLon) {
+            gridLayers.forEach(layer => map.removeLayer(layer));
+            gridLayers = [];
+
+            if (!grid || grid.length === 0) {
+                log("No traffic density data in the current bounds", "warning");
+                return;
+            }
+
+            const grid_size = 10;
+            const lat_step = (maxLat - minLat) / grid_size;
+            const lon_step = (maxLon - minLon) / grid_size;
+
+            grid.forEach(cell => {
+                const halfLat = lat_step / 2;
+                const halfLon = lon_step / 2;
+                const bounds = [
+                    [cell.lat - halfLat, cell.lon - halfLon],
+                    [cell.lat + halfLat, cell.lon + halfLon]
+                ];
+
+                let opacity = Math.min(cell.count * 0.15, 0.7);
+                let color = "#38bdf8";
+                if (cell.count > 5) color = "#fbbf24";
+                if (cell.count > 10) color = "#f87171";
+
+                const rect = L.rectangle(bounds, {
+                    color: color,
+                    weight: 1,
+                    fillColor: color,
+                    fillOpacity: opacity
+                }).addTo(map);
+
+                rect.bindTooltip(`Vessel Count: ${cell.count}`, { permanent: false, direction: "top" });
+                gridLayers.push(rect);
+            });
+        }
+
+        // ── FETCH RADAR SHIPS (GET /api/v1/traffic/other-vessels) ──
+        async function fetchOtherVessels() {
+            const server = document.getElementById("serverUrl").value;
+            const bounds = map.getBounds();
+            const minLat = bounds.getSouthWest().lat;
+            const minLon = bounds.getSouthWest().lng;
+            const maxLat = bounds.getNorthEast().lat;
+            const maxLon = bounds.getNorthEast().lng;
+
+            log(`Scanning public radar...`);
+            
+            try {
+                const response = await fetch(`${server}/api/v1/traffic/other-vessels?min_lat=${minLat}&min_lon=${minLon}&max_lat=${maxLat}&max_lon=${maxLon}`);
+
+                if (response.ok) {
+                    const vessels = await response.json();
+                    log(`Radar scan complete: ${vessels.length} vessels spotted!`, "success");
+                    
+                    // Populate fleet state dictionary
+                    vessels.forEach(v => {
+                        fleetData[v.mmsi] = {
+                            mmsi: v.mmsi,
+                            name: v.name,
+                            lat: v.lat,
+                            lon: v.lon,
+                            speed: v.speed,
+                            heading: v.heading
+                        };
+                    });
+                    
+                    renderVessels(vessels);
+                    updateFleetSidebar();
+                    document.getElementById("statVessels").innerText = vessels.length;
+                } else {
+                    const err = await response.json();
+                    log(`Radar Query Failed: ${err.detail}`, "error");
+                }
+            } catch (e) {
+                log(`Radar Query Error: ${e.message}`, "error");
+            }
+        }
+
+        function renderVessels(vessels) {
+            const newMmsis = new Set(vessels.map(v => v.mmsi));
+            Object.keys(vesselMarkers).forEach(mmsi => {
+                if (!newMmsis.has(mmsi)) {
+                    map.removeLayer(vesselMarkers[mmsi]);
+                    delete vesselMarkers[mmsi];
+                }
+            });
+
+            vessels.forEach(v => {
+                const popupContent = `
+                    <div class="vessel-popup">
+                        <h4>${v.name || 'UNKNOWN VESSEL'}</h4>
+                        <div class="popup-row">
+                            <span class="popup-lbl">MMSI:</span>
+                            <span class="popup-val">${v.mmsi}</span>
+                        </div>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Speed:</span>
+                            <span class="popup-val">${v.speed !== null ? v.speed + ' kn' : 'N/A'}</span>
+                        </div>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Heading:</span>
+                            <span class="popup-val">${v.heading !== null ? v.heading + '°' : 'N/A'}</span>
+                        </div>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Latitude:</span>
+                            <span class="popup-val">${v.lat.toFixed(5)}</span>
+                        </div>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Longitude:</span>
+                            <span class="popup-val">${v.lon.toFixed(5)}</span>
+                        </div>
+                        <div class="popup-row" style="margin-top: 4px;">
+                            <button class="btn-primary" style="padding: 4px 8px; font-size:11px; width:100%" onclick="flyToShip('${v.mmsi}')">
+                                <i class="fa-solid fa-crosshairs"></i> Center Map
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                const rot = v.heading || 0;
+                const shipColor = v.speed > 0.5 ? '#34d399' : '#fbbf24'; 
+                
+                const customIcon = L.divIcon({
+                    html: `<div style="transform: rotate(${rot}deg); display: flex; align-items: center; justify-content: center; width: 24px; height: 24px;">
+                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 0 6px ${shipColor}80);">
+                               <path d="M12 2L4 20L12 16L20 20L12 2Z" fill="${shipColor}" stroke="#0b0f19" stroke-width="1.5" stroke-linejoin="round"/>
+                             </svg>
+                           </div>`,
+                    className: 'vessel-marker',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+
+                if (vesselMarkers[v.mmsi]) {
+                    vesselMarkers[v.mmsi].setLatLng([v.lat, v.lon]);
+                    vesselMarkers[v.mmsi].setIcon(customIcon);
+                    vesselMarkers[v.mmsi].setPopupContent(popupContent);
+                } else {
+                    const marker = L.marker([v.lat, v.lon], { icon: customIcon })
+                        .addTo(map)
+                        .bindPopup(popupContent)
+                        .bindTooltip(v.name || v.mmsi, { permanent: false, direction: "top", offset: [0, -10] });
+                    
+                    vesselMarkers[v.mmsi] = marker;
+                }
+            });
+        }
+
+        // ── WEBSOCKETS REAL-TIME FEED CONNECTION ──
+        function toggleWebSocket() {
+            if (wsConn) {
+                wsConn.close();
+                wsConn = null;
+                document.getElementById("btnWS").innerHTML = '<i class="fa-solid fa-rss"></i> Start Real-Time WebSockets';
+                document.getElementById("btnWS").className = "btn-success";
+                document.getElementById("statStatus").innerText = "Disconnected";
+                document.getElementById("statStatus").style.color = "var(--danger)";
+                log("WebSocket Live Stream stopped.");
+            } else {
+                const server = document.getElementById("serverUrl").value;
+                const wsServerUrl = server.replace(/^http/, "ws") + `/api/v1/live`;
+
+                log(`Connecting anonymously to WebSocket: ${wsServerUrl}...`);
+                wsConn = new WebSocket(wsServerUrl);
+
+                wsConn.onopen = () => {
+                    log("WebSocket Connection successfully established! Listening for live AIS feeds...", "success");
+                    document.getElementById("btnWS").innerHTML = '<i class="fa-solid fa-circle-stop"></i> Stop Real-Time WebSockets';
+                    document.getElementById("btnWS").className = "btn-secondary";
+                    document.getElementById("statStatus").innerText = "Streaming";
+                    document.getElementById("statStatus").style.color = "var(--success)";
+                };
+
+                wsConn.onmessage = (event) => {
+                    try {
+                        const payload = JSON.parse(event.data);
+                        handleWebSocketMessage(payload);
+                    } catch (e) {
+                        log(`Failed parsing message payload: ${event.data}`, "warning");
+                    }
+                };
+
+                wsConn.onerror = (err) => {
+                    log(`WebSocket error: ${err.message}`, "error");
+                };
+
+                wsConn.onclose = (event) => {
+                    log(`WebSocket disconnected: ${event.reason || 'Closed'}`, "warning");
+                    wsConn = null;
+                    document.getElementById("btnWS").innerHTML = '<i class="fa-solid fa-rss"></i> Start Real-Time WebSockets';
+                    document.getElementById("btnWS").className = "btn-success";
+                    document.getElementById("statStatus").innerText = "Disconnected";
+                    document.getElementById("statStatus").style.color = "var(--danger)";
+                };
+            }
+        }
+
+        function handleWebSocketMessage(msg) {
+            const { event, data } = msg;
+            
+            if (event === "position_update") {
+                const { mmsi, lat, lon, heading, speed, timestamp } = data;
+                
+                // Track dynamic fleet positions in state
+                const isNewShip = !fleetData[mmsi];
+                fleetData[mmsi] = {
+                    mmsi,
+                    name: fleetData[mmsi] ? fleetData[mmsi].name : null,
+                    lat,
+                    lon,
+                    speed,
+                    heading
+                };
+
+                log(`[Live WS] position_update for MMSI ${mmsi}: Speed ${speed !== null ? speed : 0} kn, Hdg ${heading}° Lat: ${lat.toFixed(4)} Lon: ${lon.toFixed(4)}`, "success");
+                
+                fetchActiveCount();
+                updateFleetSidebar();
+                
+                const popupContent = `
+                    <div class="vessel-popup">
+                        <h4>MMSI: ${mmsi} (LIVE STREAMING)</h4>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Speed:</span>
+                            <span class="popup-val">${speed !== null ? speed + ' kn' : 'N/A'}</span>
+                        </div>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Heading:</span>
+                            <span class="popup-val">${heading !== null ? heading + '°' : 'N/A'}</span>
+                        </div>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Latitude:</span>
+                            <span class="popup-val">${lat.toFixed(5)}</span>
+                        </div>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Longitude:</span>
+                            <span class="popup-val">${lon.toFixed(5)}</span>
+                        </div>
+                        <div class="popup-row">
+                            <span class="popup-lbl">Last Ping:</span>
+                            <span class="popup-val">${new Date(timestamp).toLocaleTimeString()}</span>
+                        </div>
+                        <div class="popup-row" style="margin-top: 4px;">
+                            <button class="btn-primary" style="padding: 4px 8px; font-size:11px; width:100%" onclick="flyToShip('${mmsi}')">
+                                <i class="fa-solid fa-crosshairs"></i> Center Map
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                const rot = heading || 0;
+                const shipColor = speed > 0.5 ? '#34d399' : '#fbbf24';
+                
+                const customIcon = L.divIcon({
+                    html: `<div style="transform: rotate(${rot}deg); display: flex; align-items: center; justify-content: center; width: 24px; height: 24px;">
+                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 0 6px ${shipColor}80);">
+                               <path d="M12 2L4 20L12 16L20 20L12 2Z" fill="${shipColor}" stroke="#0b0f19" stroke-width="1.5" stroke-linejoin="round"/>
+                             </svg>
+                           </div>`,
+                    className: 'vessel-marker',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+
+                if (vesselMarkers[mmsi]) {
+                    vesselMarkers[mmsi].setLatLng([lat, lon]);
+                    vesselMarkers[mmsi].setIcon(customIcon);
+                    vesselMarkers[mmsi].setPopupContent(popupContent);
+                } else {
+                    const marker = L.marker([lat, lon], { icon: customIcon })
+                        .addTo(map)
+                        .bindPopup(popupContent)
+                        .bindTooltip(mmsi, { permanent: false, direction: "top", offset: [0, -10] });
+                    
+                    vesselMarkers[mmsi] = marker;
+                }
+
+                // If Auto-center checkbox is enabled, pan the map directly to the vessel position
+                if (document.getElementById("chkAutoCenter").checked) {
+                    map.setView([lat, lon], map.getZoom());
+                }
+            } else {
+                log(`[Live WS] Event ${event}: ${JSON.stringify(data)}`, "warning");
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initMap();
+        });
+    </script>
+</body>
+</html>

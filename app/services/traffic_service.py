@@ -29,8 +29,8 @@ async def get_all_active_positions(redis: aioredis.Redis) -> List[dict]:
                     "mmsi": mmsi,
                     "lat": float(data["lat"]),
                     "lon": float(data["lon"]),
-                    "heading": int(data["heading"]) if "heading" in data else None,
-                    "speed": float(data["speed"]) if "speed" in data else None,
+                    "heading": int(data["heading"]) if data.get("heading") else None,
+                    "speed": float(data["speed"]) if data.get("speed") else None,
                     "timestamp": data.get("timestamp"),
                 })
             except (ValueError, KeyError):

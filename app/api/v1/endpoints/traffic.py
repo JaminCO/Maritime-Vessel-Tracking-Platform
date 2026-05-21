@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Query
 
 from app.core.dependencies import CurrentUserDep
+from app.core.config import settings
 from app.db.redis import get_redis
 from app.schemas.schemas import (
     DensityResponse, OtherVesselResponse,
@@ -10,6 +11,17 @@ from app.schemas.schemas import (
 from app.services import traffic_service
 
 router = APIRouter(prefix="/traffic", tags=["Traffic"])
+
+
+@router.get("/config")
+async def get_config():
+    """
+    Get active AISStream configuration and bounding box coordinates for map setup.
+    """
+    return {
+        "bounding_box_raw": settings.AIS_BOUNDING_BOX,
+        "bounding_box_coords": settings.ais_bounding_box_coords,
+    }
 
 
 @router.get("/density", response_model=DensityResponse)
@@ -45,7 +57,10 @@ async def get_other_vessels(
 
 
 @router.get("/conditions", response_model=TrafficConditionsResponse)
-async def get_conditions(current_user: CurrentUserDep):
+async def get_conditions():
+    """
+    Get active conditions and vessel count for public map (anonymous access).
+    """
     redis = await get_redis()
     count = await traffic_service.get_active_vessel_count(redis)
     return TrafficConditionsResponse(

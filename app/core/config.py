@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
     SECRET_KEY: str = "change-me"
-    ALLOWED_ORIGINS: str = "*"
+    ALLOWED_ORIGINS: str = "http://localhost:3000"
 
     # Database
     DATABASE_URL: str
@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     # AISStream
     AISSTREAM_API_KEY: str = ""
     AISSTREAM_URL: str = "wss://stream.aisstream.io/v0/stream"
-    AIS_BOUNDING_BOX: str = "3.0,4.0,10.0,7.0"
+    AIS_BOUNDING_BOX: str = "4.0,7.0,10.0,15.0"
+    SAVE_POSITION_HISTORY: bool = False
+    SIMULATE_TRAFFIC: bool = False
 
     # Rate limiting
     RATE_LIMIT_PER_MINUTE: int = 100

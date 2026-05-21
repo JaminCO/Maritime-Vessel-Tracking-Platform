@@ -181,19 +181,20 @@ class AISStreamConnector:
             "timestamp": timestamp_str,
         })
 
-        # 4. Enqueue for PostgreSQL batch insert (non-blocking)
-        try:
-            _position_queue.put_nowait({
-                "mmsi": mmsi,
-                "lat": lat,
-                "lon": lon,
-                "heading": heading,
-                "speed": speed,
-                "nav_status": str(nav_status) if nav_status is not None else None,
-                "timestamp": timestamp_str,
-            })
-        except asyncio.QueueFull:
-            logger.warning("Position queue full — dropping position for MMSI %s", mmsi)
+        # 4. Enqueue for PostgreSQL batch insert (non-blocking) - if enabled
+        if settings.SAVE_POSITION_HISTORY:
+            try:
+                _position_queue.put_nowait({
+                    "mmsi": mmsi,
+                    "lat": lat,
+                    "lon": lon,
+                    "heading": heading,
+                    "speed": speed,
+                    "nav_status": str(nav_status) if nav_status is not None else None,
+                    "timestamp": timestamp_str,
+                })
+            except asyncio.QueueFull:
+                logger.warning("Position queue full — dropping position for MMSI %s", mmsi)
 
     async def _handle_static(self, redis: aioredis.Redis, mmsi: str, message: dict) -> None:
         msg = message.get("Message", {}).get("ShipStaticData", {})

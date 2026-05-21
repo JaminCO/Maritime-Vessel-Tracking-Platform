@@ -13,29 +13,29 @@ router = APIRouter(tags=["WebSocket"])
 @router.websocket("/live")
 async def websocket_endpoint(
     websocket: WebSocket,
-    token: str = Query(..., description="JWT access token"),
+    token: str | None = Query(None, description="JWT access token"),
 ):
     """
     WebSocket endpoint for real-time vessel position updates.
 
     Connect with:
         wss://api.maritime.com/live?token=<access_token>
+    Or anonymously without token:
+        wss://api.maritime.com/live
 
     Emitted events:
         position_update      — { mmsi, lat, lon, heading, speed, timestamp }
         vessel_status_change — { mmsi, navigational_status }
         fleet_alert          — { type, mmsi, message }
     """
-    # Authenticate via query-param token (browsers can't set WS headers)
-    try:
-        payload = decode_token(token)
-        if payload.get("type") != "access":
-            await websocket.close(code=4001, reason="Invalid token type")
-            return
-        user_id: str = payload["sub"]
-    except (JWTError, KeyError):
-        await websocket.close(code=4001, reason="Unauthorized")
-        return
+    user_id = "anonymous"
+    if token and token != "null" and token != "undefined":
+        try:
+            payload = decode_token(token)
+            if payload.get("type") == "access":
+                user_id = payload.get("sub", "anonymous")
+        except Exception:
+            pass
 
     client_id = str(uuid.uuid4())
     await manager.connect(websocket, client_id, user_id)
