@@ -107,7 +107,20 @@ class AssignVesselRequest(BaseModel):
 
 # ── Verification ──────────────────────────────────────────────────────────────
 
-class VerificationSubmitRequest(BaseModel):
+
+class VesselCreateRequest(BaseModel):
+    mmsi: str = Field(min_length=9, max_length=9)
+    imo: Optional[str] = None
+    name: str
+    vessel_type: str  # required field
+    length_loa: Optional[float] = None
+    breadth: Optional[float] = None
+    flag_state: Optional[str] = None
+    callsign: Optional[str] = None
+    verification_status: str = Field(default="unverified")
+    verified_at: Optional[datetime] = None
+    model_config = {"from_attributes": True}
+
     mmsi: str = Field(min_length=9, max_length=9)
     vessel_name: str = Field(min_length=1, max_length=100)
 

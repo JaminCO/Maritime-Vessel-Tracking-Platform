@@ -1,14 +1,21 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import StreamingResponse
 import io
 
-from app.core.dependencies import DBDep, CurrentUserDep
+from app.core.dependencies import DBDep, CurrentUserDep, AdminDep
 from app.db.redis import get_redis
-from app.schemas.schemas import VesselDetailResponse, PositionData, PositionHistoryItem
+from app.schemas.schemas import VesselDetailResponse, PositionData, PositionHistoryItem, VesselCreateRequest, VesselResponse
 from app.services import vessel_service
 from app.services.manifest_service import generate_manifest_pdf
 
 router = APIRouter(prefix="/vessels", tags=["Vessels"])
+
+
+@router.post("/", response_model=VesselResponse, status_code=status.HTTP_201_CREATED)
+async def create_vessel(payload: VesselCreateRequest, db: DBDep, admin: AdminDep):
+    # Only admins can create vessels directly
+    vessel = await vessel_service.create_vessel(db, payload)
+    return vessel
 
 
 @router.get("/{mmsi}", response_model=VesselDetailResponse)

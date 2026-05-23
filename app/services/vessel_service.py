@@ -6,7 +6,7 @@ import redis.asyncio as aioredis
 
 from app.models.vessel import Vessel
 from app.models.position import PositionHistory
-from app.schemas.schemas import PositionData
+from app.schemas.schemas import PositionData, VesselCreateRequest, VesselResponse
 
 
 async def get_vessel_by_mmsi(db: AsyncSession, mmsi: str) -> Optional[Vessel]:
@@ -96,3 +96,24 @@ async def save_position(
     )
     db.add(record)
     await db.commit()
+
+async def create_vessel(db: AsyncSession, payload: VesselCreateRequest) -> VesselResponse:
+    """Create a new vessel from the provided request payload.
+    Returns a VesselResponse Pydantic model.
+    """
+    vessel = Vessel(
+        mmsi=payload.mmsi,
+        imo=payload.imo,
+        name=payload.name,
+        vessel_type=payload.vessel_type,
+        length_loa=payload.length_loa,
+        breadth=payload.breadth,
+        flag_state=payload.flag_state,
+        callsign=payload.callsign,
+        verification_status=payload.verification_status,
+        verified_at=payload.verified_at,
+    )
+    db.add(vessel)
+    await db.commit()
+    await db.refresh(vessel)
+    return VesselResponse.from_orm(vessel)

@@ -8,6 +8,6 @@ from app.db.session import Base  # noqa: F401 — Base must be imported before m
 from app.models.user import User  # noqa: F401
 from app.models.vessel import Vessel  # noqa: F401
 from app.models.verification import VerificationApplication  # noqa: F401
+from app.models.fleet_entity import Fleet  # noqa: F401
 from app.models.fleet import FleetAssignment  # noqa: F401
-from app.models.position import PositionHistory  # noqa: F401
 from app.models.audit import AuditLog  # noqa: F401
