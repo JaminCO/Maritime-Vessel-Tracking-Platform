@@ -37,7 +37,7 @@ async def get_or_create_vessel_from_ais(
             flag_state=ais_data.get("flag"),
             callsign=ais_data.get("callsign"),
             verification_status="verified",
-            verified_at=datetime.now(timezone.utc),
+            verified_at=datetime.now(timezone.utc).replace(tzinfo=None),
             verified_by=verified_by,
         )
         db.add(vessel)
@@ -64,7 +64,7 @@ async def get_position_history(
     mmsi: str,
     days: int = 7,
 ) -> List[PositionHistory]:
-    since = datetime.now(timezone.utc) - timedelta(days=days)
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
     result = await db.execute(
         select(PositionHistory)
         .where(PositionHistory.mmsi == mmsi)
@@ -92,7 +92,7 @@ async def save_position(
         heading=heading,
         speed_over_ground=speed,
         navigational_status=nav_status,
-        timestamp=timestamp,
+        timestamp=timestamp.replace(tzinfo=None) if timestamp.tzinfo else timestamp,
     )
     db.add(record)
     await db.commit()
@@ -111,7 +111,7 @@ async def create_vessel(db: AsyncSession, payload: VesselCreateRequest) -> Vesse
         flag_state=payload.flag_state,
         callsign=payload.callsign,
         verification_status=payload.verification_status,
-        verified_at=payload.verified_at,
+        verified_at=payload.verified_at.replace(tzinfo=None) if payload.verified_at and payload.verified_at.tzinfo else payload.verified_at,
     )
     db.add(vessel)
     await db.commit()

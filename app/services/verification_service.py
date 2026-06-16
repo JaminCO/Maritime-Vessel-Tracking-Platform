@@ -115,7 +115,7 @@ async def auto_approve_application(
         ais_vessel_type=ais_data.get("vessel_type") if ais_data else None,
         ais_flag=ais_data.get("flag") if ais_data else None,
         status="approved",  # Auto-approved
-        reviewed_at=datetime.now(timezone.utc),
+        reviewed_at=datetime.now(timezone.utc).replace(tzinfo=None),
     )
     db.add(app)
     
@@ -128,7 +128,7 @@ async def auto_approve_application(
         vessel_type=vessel_data.get("vessel_type"),
         flag_state=vessel_data.get("flag"),
         verification_status="verified",
-        verified_at=datetime.now(timezone.utc),
+        verified_at=datetime.now(timezone.utc).replace(tzinfo=None),
         verified_by=None,  # System auto-approved, not by a user
     )
     db.add(vessel)
@@ -167,7 +167,7 @@ async def approve_application(
     # Update application
     application.status = "approved"
     application.reviewed_by = reviewed_by
-    application.reviewed_at = datetime.now(timezone.utc)
+    application.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
     # Create/update vessel record
     vessel_data = ais_data or {
@@ -210,7 +210,7 @@ async def reject_application(
 ) -> None:
     application.status = "rejected"
     application.reviewed_by = reviewed_by
-    application.reviewed_at = datetime.now(timezone.utc)
+    application.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
     application.rejection_reason = reason
 
     log = AuditLog(
