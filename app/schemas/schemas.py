@@ -121,8 +121,7 @@ class VesselCreateRequest(BaseModel):
     verified_at: Optional[datetime] = None
     model_config = {"from_attributes": True}
 
-    mmsi: str = Field(min_length=9, max_length=9)
-    vessel_name: str = Field(min_length=1, max_length=100)
+
 
     @field_validator("mmsi")
     @classmethod
