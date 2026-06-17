@@ -51,10 +51,10 @@ async def get_position_from_redis(redis: aioredis.Redis, mmsi: str) -> Optional[
     if not data:
         return None
     return PositionData(
-        lat=float(data["lat"]) if "lat" in data else None,
-        lon=float(data["lon"]) if "lon" in data else None,
-        heading=int(data["heading"]) if "heading" in data else None,
-        speed=float(data["speed"]) if "speed" in data else None,
+        lat=float(data["lat"]) if data.get("lat") else None,
+        lon=float(data["lon"]) if data.get("lon") else None,
+        heading=int(float(data["heading"])) if data.get("heading") else None,
+        speed=float(data["speed"]) if data.get("speed") else None,
         timestamp=data.get("timestamp"),
     )
 
@@ -116,4 +116,4 @@ async def create_vessel(db: AsyncSession, payload: VesselCreateRequest) -> Vesse
     db.add(vessel)
     await db.commit()
     await db.refresh(vessel)
-    return VesselResponse.from_orm(vessel)
+    return VesselResponse.model_validate(vessel)
