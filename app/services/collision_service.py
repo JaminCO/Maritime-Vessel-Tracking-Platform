@@ -67,8 +67,8 @@ def calculate_cri(vessel_a: dict, vessel_b: dict) -> dict:
         vya = sa * math.cos(math.radians(ha))
         vxb = sb * math.sin(math.radians(hb))
         vyb = sb * math.cos(math.radians(hb))
-        dvx = vxa - vxb
-        dvy = vya - vyb
+        dvx = vxb - vxa
+        dvy = vyb - vya
 
         # Distance vector (nm)
         dx = dist * math.sin(math.radians(brg))
@@ -171,16 +171,6 @@ class CollisionAvoidanceService:
         Returns:
             dict with threat info and PPO steering recommendation
         """
-        if not self.model:
-            return {
-                "threat_detected": False,
-                "threats_count": 0,
-                "cri": 0.0,
-                "recommendation_degrees": None,
-                "alert": "Model not loaded",
-                "error": True,
-            }
-
         # Step 1: Calculate CRI for every nearby vessel
         threats = []
         for v in all_nearby_vessels:
@@ -197,11 +187,41 @@ class CollisionAvoidanceService:
                 "recommendation_degrees": None,
                 "recommendation_direction": "steady",
                 "alert": None,
+                "error": not bool(self.model),
             }
 
         # Step 3: Sort by CRI, take most dangerous
         threats.sort(key=lambda x: x["cri"], reverse=True)
         primary = threats[0]
+
+        urgency = (
+            "🚨 CRITICAL"
+            if primary["cri"] >= 0.7
+            else "⚠️  WARNING"
+            if primary["cri"] >= 0.5
+            else "ℹ️  CAUTION"
+        )
+
+        if not self.model:
+            return {
+                "threat_detected": True,
+                "threats_count": len(threats),
+                "cri": round(primary["cri"], 3),
+                "primary_threat_mmsi": primary.get("mmsi", "unknown"),
+                "primary_cri": round(primary["cri"], 3),
+                "primary_distance_nm": round(primary["distance"], 2),
+                "primary_tcpa_min": round(primary["tcpa"], 1),
+                "primary_dcpa_nm": round(primary["dcpa"], 3),
+                "recommendation_degrees": None,
+                "recommendation_direction": "steady",
+                "alert": (
+                    f"{urgency} — Model unavailable for recommendation | "
+                    f"CRI: {primary['cri']:.2f} | "
+                    f"Distance: {primary['distance']:.2f}nm | "
+                    f"TCPA: {primary['tcpa']:.1f}min"
+                ),
+                "error": True,
+            }
 
         # Step 4: Build 180-dim state vector
         state = self._build_state(own_vessel, threats)
@@ -215,14 +235,6 @@ class CollisionAvoidanceService:
             angle = 0.0
 
         direction = "starboard" if angle > 2 else "port" if angle < -2 else "steady"
-
-        urgency = (
-            "🚨 CRITICAL"
-            if primary["cri"] >= 0.7
-            else "⚠️  WARNING"
-            if primary["cri"] >= 0.5
-            else "ℹ️  CAUTION"
-        )
 
         return {
             "threat_detected": True,
