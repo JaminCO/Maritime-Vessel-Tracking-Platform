@@ -26,7 +26,7 @@ async def health_check():
 @router.post("/check", response_model=CollisionCheckResponse)
 async def check(request: CollisionCheckRequest):
     """Run single collision check using mock data, no auth."""
-    result = service.process_ais_update(request.own_vessel, request.nearby_vessels)
+    result = service.process_ais_update(request.own_vessel.model_dump(), [v.model_dump() for v in request.nearby_vessels])
     return CollisionCheckResponse(**result)
 
 @router.post("/batch-check", response_model=BatchCollisionCheckResponse)
@@ -34,7 +34,7 @@ async def batch_check(request: BatchCollisionCheckRequest):
     """Run batch collision check, no auth."""
     results = []
     for item in request.vessels:
-        res = service.process_ais_update(item.own_vessel, item.nearby_vessels)
+        res = service.process_ais_update(item.own_vessel.model_dump(), [v.model_dump() for v in item.nearby_vessels])
         results.append(res)
     return BatchCollisionCheckResponse(results=results)
 
