@@ -248,6 +248,7 @@ class RestrictedZoneCheckResponse(BaseModel):
     zone_name: Optional[str] = None
     alert_message: Optional[str] = None
     distance_to_zone_boundary_nm: Optional[float] = None
+    alert_state: Optional[str] = None
 
 
 class BatchCollisionCheckRequest(BaseModel):

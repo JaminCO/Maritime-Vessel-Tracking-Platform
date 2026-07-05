@@ -169,40 +169,58 @@ async def check_restricted_zone(
         vessel_lat = request.lat
         vessel_lon = request.lon
 
-        # Check each zone
+        # Determine proximity to the nearest coastal or asset boundary
+        nearest_distance = None
+        nearest_zone = None
         for zone_id, zone_def in ZONES.items():
-            # Check vessel type eligibility
             if request.vessel_type and request.vessel_type not in zone_def["vessel_types"]:
                 continue
 
-            # Check point-radius zones
             for point in zone_def.get("assets", []):
                 dist = haversine_nm(vessel_lat, vessel_lon, point["lat"], point["lon"])
-                if dist <= zone_def["radius_nm"]:
-                    return RestrictedZoneCheckResponse(
-                        in_restricted_zone=True,
-                        zone_name=zone_def["name"],
-                        alert_message=zone_def["alert_message"],
-                        distance_to_zone_boundary_nm=0.0,
-                    )
+                if nearest_distance is None or dist < nearest_distance:
+                    nearest_distance = dist
+                    nearest_zone = zone_def
 
-            # Check coastal zones
             for point in zone_def.get("coastal_points", []):
                 dist = haversine_nm(vessel_lat, vessel_lon, point["lat"], point["lon"])
-                if dist <= zone_def["radius_nm"]:
-                    return RestrictedZoneCheckResponse(
-                        in_restricted_zone=True,
-                        zone_name=zone_def["name"],
-                        alert_message=zone_def["alert_message"],
-                        distance_to_zone_boundary_nm=0.0,
-                    )
+                if nearest_distance is None or dist < nearest_distance:
+                    nearest_distance = dist
+                    nearest_zone = zone_def
+
+        if nearest_distance is not None and nearest_zone is not None:
+            radius_nm = float(nearest_zone.get("radius_nm", 5.0))
+            tolerance_nm = 0.05
+
+            if nearest_distance > radius_nm + tolerance_nm:
+                return RestrictedZoneCheckResponse(
+                    in_restricted_zone=False,
+                    zone_name=None,
+                    alert_message=None,
+                    distance_to_zone_boundary_nm=round(nearest_distance, 4),
+                    alert_state="Safe",
+                )
+
+            if abs(nearest_distance - radius_nm) <= tolerance_nm:
+                alert_state = "Warning"
+            else:
+                alert_state = "Breach"
+
+            return RestrictedZoneCheckResponse(
+                in_restricted_zone=True,
+                zone_name=nearest_zone["name"],
+                alert_message=nearest_zone["alert_message"],
+                distance_to_zone_boundary_nm=round(nearest_distance, 4),
+                alert_state=alert_state,
+            )
 
         # No zone violation
         return RestrictedZoneCheckResponse(
             in_restricted_zone=False,
             zone_name=None,
             alert_message=None,
-            distance_to_zone_boundary_nm=None,
+            distance_to_zone_boundary_nm=round(nearest_distance, 4) if nearest_distance is not None else None,
+            alert_state="Safe",
         )
 
     except Exception as e:
