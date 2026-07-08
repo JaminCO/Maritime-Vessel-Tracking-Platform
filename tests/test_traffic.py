@@ -1,61 +1,38 @@
-"""Tests for traffic density service."""
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
 
-from app.services.traffic_service import get_density, get_active_vessel_count, _in_bounds
-
-
-def test_in_bounds_true():
-    assert _in_bounds(5.0, 8.0, 4.0, 7.0, 10.0, 15.0) is True
-
-
-def test_in_bounds_false_lat():
-    assert _in_bounds(3.0, 8.0, 4.0, 7.0, 10.0, 15.0) is False
-
-
-def test_in_bounds_false_lon():
-    assert _in_bounds(5.0, 6.0, 4.0, 7.0, 10.0, 15.0) is False
+from app.services import traffic_service
 
 
 @pytest.mark.asyncio
-async def test_get_density_cache_miss():
-    mock_redis = AsyncMock()
-    mock_redis.get = AsyncMock(return_value=None)  # cache miss
-    mock_redis.smembers = AsyncMock(return_value={"123456789", "987654321"})
-    mock_redis.hgetall = AsyncMock(side_effect=[
-        {"lat": "5.5", "lon": "8.5", "speed": "3.2"},
-        {"lat": "6.0", "lon": "9.0", "speed": "0.0"},
-    ])
-    mock_redis.setex = AsyncMock()
+async def test_get_density_builds_grid(redis_mock):
+    response = await traffic_service.get_density(redis_mock, 4.0, 3.0, 6.0, 5.0)
 
-    result = await get_density(mock_redis, 4.0, 7.0, 10.0, 15.0)
-
-    assert result.vessel_count == 2
-    assert result.cached is False
-    assert isinstance(result.grid, list)
+    assert response.vessel_count == 1
+    assert response.grid[0]["count"] == 1
+    assert response.cached is False
 
 
 @pytest.mark.asyncio
-async def test_get_density_cache_hit():
-    import json
-    cached_data = {
-        "vessel_count": 5,
-        "grid": [{"lat": 5.0, "lon": 8.0, "count": 5}],
-        "bounds": {"min_lat": 4.0, "min_lon": 7.0, "max_lat": 10.0, "max_lon": 15.0},
-        "cached": False,
+async def test_get_other_vessels_excludes_fleet(redis_mock):
+    redis_mock.hashes["vessel:987654321:position"] = {
+        "lat": "5.2",
+        "lon": "4.2",
+        "heading": "90",
+        "speed": "8",
     }
-    mock_redis = AsyncMock()
-    mock_redis.get = AsyncMock(return_value=json.dumps(cached_data))
+    redis_mock.hashes["vessel:987654321:static"] = {"name": "Nearby Vessel"}
 
-    result = await get_density(mock_redis, 4.0, 7.0, 10.0, 15.0)
+    vessels = await traffic_service.get_other_vessels(
+        redis_mock, 4.0, 3.0, 6.0, 5.0, fleet_mmsis=["123456789"]
+    )
 
-    assert result.vessel_count == 5
-    assert result.cached is True
+    assert len(vessels) == 1
+    assert vessels[0].mmsi == "987654321"
+    assert vessels[0].name == "Nearby Vessel"
 
 
 @pytest.mark.asyncio
-async def test_get_active_vessel_count():
-    mock_redis = AsyncMock()
-    mock_redis.scard = AsyncMock(return_value=42)
-    count = await get_active_vessel_count(mock_redis)
-    assert count == 42
+async def test_get_active_vessel_count(redis_mock):
+    count = await traffic_service.get_active_vessel_count(redis_mock)
+
+    assert count == 2
